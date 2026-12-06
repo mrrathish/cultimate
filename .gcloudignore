@@ -1,0 +1,13 @@
+.gcloudignore
+.git/
+.venv/
+node_modules/
+frontend/dist/
+.env
+.env.*
+data/
+*.sqlite3
+*.wav
+*.zip
+__pycache__/
+.DS_Store
