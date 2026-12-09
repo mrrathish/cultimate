@@ -204,24 +204,46 @@ app.include_router(auth_v8_router)
 
 from app.voice import router as voice_router
 app.include_router(voice_router)
-from app.auth_v8 import me
+from app.knowledge import router as knowledge_router
+app.include_router(knowledge_router)
+from app.auth_v8 import me, is_demo, consume_demo, demo_owner, request_owner
 from fastapi import Request
 from fastapi.responses import JSONResponse
-# Protect AI and write/read API routes with the existing session cookie.
+# Authenticated routes and stricter restrictions for anonymous demo sessions.
 @app.middleware('http')
 async def protect_api(request: Request, call_next):
     path = request.url.path
+    auth = None
     if path.startswith('/api/') and not path.startswith('/api/auth/') and path not in ('/api/languages','/api/crops'):
-        if not me(request)['username']:
+        auth = me(request)
+        if not auth['username']:
             return JSONResponse({'detail':'Sign in to use farm tools'}, status_code=401)
-    # Require same-origin writes (Vite dev proxy forwards the browser host).
     if request.method not in ('GET','HEAD','OPTIONS') and path.startswith('/api/') and request.headers.get('origin'):
         from urllib.parse import urlparse
         origin_host=urlparse(request.headers['origin']).netloc
         allowed={request.headers.get('host'),request.headers.get('x-forwarded-host')}
         if origin_host not in allowed:
             return JSONResponse({'detail':'Origin rejected'},status_code=403)
-    return await call_next(request)
+    token=None
+    if auth and is_demo(auth['username']):
+        # Older farm storage APIs use caller-supplied farm/batch IDs; do not expose
+        # those endpoints to guests. The legacy visual studio uses local storage.
+        if path == '/api/plantings' or path.startswith('/api/compost/batches'):
+            return JSONResponse({'detail':'Sign in with a regular account for stored planting and compost records.'},status_code=403)
+        try:
+            if path in ('/api/chat','/api/v5/bed-chat','/api/v5/bed-vision','/api/v5/designer-chat') or path.startswith('/api/vision/'):
+                consume_demo(auth['username'],'ai')
+            elif request.method not in ('GET','HEAD','OPTIONS'):
+                consume_demo(auth['username'],'action')
+        except HTTPException as exc:
+            return JSONResponse({'detail':exc.detail},status_code=exc.status_code)
+        token=demo_owner.set(auth['username'])
+    owner_token=request_owner.set(auth["username"] if auth else None)
+    try:
+        return await call_next(request)
+    finally:
+        request_owner.reset(owner_token)
+        if token is not None: demo_owner.reset(token)
 
 DIST = Path(__file__).parent.parent / 'frontend' / 'dist'
 if (DIST / 'assets').is_dir():

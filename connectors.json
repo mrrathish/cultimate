@@ -1,0 +1,20 @@
+{
+  "sources": [
+    {
+      "id": "sample-community-bulletin",
+      "title": "Illustrative community bulletin (sample data)",
+      "type": "file",
+      "path": "community-bulletin.json",
+      "enabled": true
+    },
+    {
+      "id": "external-knowledge-feed",
+      "title": "Operator-approved agricultural data feed",
+      "type": "https",
+      "url": "https://example.org/replace-with-approved-feed.json",
+      "allowed_hosts": ["example.org"],
+      "format": "json",
+      "enabled": false
+    }
+  ]
+}
