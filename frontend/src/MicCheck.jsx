@@ -3,7 +3,7 @@ import {Alert,Box,Button,Stack,TextField,MenuItem,FormControlLabel,Checkbox,Typo
 import {openMicrophone} from './microphone';
 
 // Browser-native recorder, independent of Web Audio, WebSocket, and Gemini.
-export default function MicCheck({deviceId,setDeviceId,rawMic,setRawMic,captureMode,setCaptureMode}){
+export default function MicCheck({deviceId,setDeviceId,rawMic,setRawMic,captureMode,setCaptureMode,acoustics}){
   const [devices,setDevices]=useState([]),[status,setStatus]=useState(''),[busy,setBusy]=useState(false),[url,setUrl]=useState('');
   const ref=useRef({stream:null,recorder:null,timer:null,url:null,alive:true});
   useEffect(()=>{ref.current.alive=true;return ()=>{const r=ref.current;r.alive=false;clearTimeout(r.timer);if(r.recorder?.state==='recording')r.recorder.stop();r.stream?.getTracks().forEach(t=>t.stop());if(r.url)URL.revokeObjectURL(r.url);}},[]);
@@ -14,7 +14,7 @@ export default function MicCheck({deviceId,setDeviceId,rawMic,setRawMic,captureM
     if(r.url){URL.revokeObjectURL(r.url);r.url=null;}
     try{
       if(!window.MediaRecorder)throw Error('Native recording is not supported in this browser.');
-      r.stream=await openMicrophone({deviceId,rawMic});
+      r.stream=await openMicrophone({deviceId,rawMic,acoustics});
       if(!r.alive){r.stream.getTracks().forEach(t=>t.stop());return;}
       await refresh();
       if(!r.alive){r.stream.getTracks().forEach(t=>t.stop());return;}
@@ -40,7 +40,7 @@ export default function MicCheck({deviceId,setDeviceId,rawMic,setRawMic,captureM
         <MenuItem value="">System default</MenuItem>{devices.filter(d=>d.deviceId!=='default').map((d,i)=><MenuItem key={d.deviceId} value={d.deviceId}>{d.label||'Microphone '+(i+1)}</MenuItem>)}
       </TextField>
       <TextField select size="small" label="Capture engine" value={captureMode} disabled={busy} onChange={e=>setCaptureMode(e.target.value)}><MenuItem value="worklet">AudioWorklet (recommended)</MenuItem><MenuItem value="compat">Compatibility capture</MenuItem></TextField>
-      <FormControlLabel control={<Checkbox checked={rawMic} disabled={busy} onChange={e=>setRawMic(e.target.checked)}/>} label="Raw microphone (disable noise filtering and automatic gain)"/>
+      <FormControlLabel control={<Checkbox checked={rawMic} disabled={busy||acoustics?.enabled} onChange={e=>setRawMic(e.target.checked)}/>} label="Raw microphone baseline (disable browser processing; advanced mode uses lab switches)"/>
       <Button variant="outlined" disabled={busy} onClick={record}>{busy?'Recording…':'Record 5 seconds (native browser test)'}</Button>
       {status&&<Typography variant="caption" role="status">{status}</Typography>}
       {url&&<audio controls src={url} style={{width:'100%'}}/>}

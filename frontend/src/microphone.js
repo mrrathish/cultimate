@@ -1,7 +1,8 @@
+import {appliedBrowserOptions} from './acoustic.js';
 // Native microphone acquisition shared by the recorder and live PCM capture.
-export async function openMicrophone({deviceId='',rawMic=false}={}){
+export async function openMicrophone({deviceId='',rawMic=false,acoustics}={}){
   if(!navigator.mediaDevices?.getUserMedia)throw new Error('Microphone capture requires localhost or HTTPS.');
-  const audio={channelCount:{ideal:1},echoCancellation:!rawMic,noiseSuppression:!rawMic,autoGainControl:!rawMic};
+  const audio={channelCount:{ideal:1},...appliedBrowserOptions({rawMic,acoustics})};
   if(deviceId)audio.deviceId={exact:deviceId};
   try{return await navigator.mediaDevices.getUserMedia({audio});}
   catch(e){throw Error('Microphone: '+e.name+' — '+e.message);}

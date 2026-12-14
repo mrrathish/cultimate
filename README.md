@@ -1,3 +1,7 @@
+# CultiMate v3 — Acoustic Resilience Lab
+
+**New:** Optional advanced audio conditioning, calibrated turn detection, Google Live VAD profiles, network queue guard, local SNR-controlled A/B test files, explicit Gemini replay and trial telemetry export. Off by default; all existing CultiMate functionality is retained. Read [ACOUSTIC_RESILIENCE_LAB.md](ACOUSTIC_RESILIENCE_LAB.md) for the design, experiments, limitations, setup and deployment.
+
 # CultiMate
 
 **Your ultimate cultivation companion — in your voice, in your language.**
